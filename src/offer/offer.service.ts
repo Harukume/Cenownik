@@ -1,7 +1,6 @@
-import { PrismaService } from "src/prisma/prisma.service";
-
 import { Injectable, NotFoundException } from "@nestjs/common";
 
+import { PrismaService } from "../prisma/prisma.service";
 import { CreateOfferDto } from "./dto/create-offer.dto";
 import { UpdateOfferDto } from "./dto/update-offer.dto";
 
