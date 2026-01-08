@@ -5,7 +5,8 @@ import { ScraperService } from "./scraper/scraper.service";
 
 async function bootstrap() {
   const scraper = new ScraperService();
-  scraper.scrape();
+  scraper.searchProducts();
+
   const app = await NestFactory.create(AppModule);
   await app.listen(process.env.PORT ?? 3000);
 }

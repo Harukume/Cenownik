@@ -1,38 +1,68 @@
-import * as cheerio from "cheerio";
+import puppeteer from "puppeteer";
 
 import { Injectable } from "@nestjs/common";
 
 @Injectable()
 export class ScraperService {
-  async scrape() {
-    const link =
-      "https://www.mediaexpert.pl/komputery-i-tablety/tablety-i-e-booki/tablety/tablet-lenovo-idea-tab-tb336fu-11-8-256-gb-wi-fi-niebieski";
+  async searchProducts() {
+    const browser = await puppeteer.launch({
+      args: ["--no-sandbox"],
+      headless: true,
+    });
 
-    // header = {
-    //     "authority": "www.google.com",
-    //     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
-    //     "accept-language": "en-US,en;q=0.9",
-    //     "cache-control": "max-age=0",
-    //     "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
-    // }
-    // try {
-    // // const response = await fetch(link, {method: 'POST'});
-    // const request = new Request(link);
-    // let response;
+    const page = await browser.newPage();
+    await page.setUserAgent({
+      userAgent:
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
+        "AppleWebKit/537.36 (KHTML, like Gecko) " +
+        "Chrome/120.0.0.0 Safari/537.36",
 
-    // fetch(request)
-    // .then((response) => {
-    //     if (response.status !== 200) {
-    //     throw new Error("Something went wrong on API server!");
-    //     }
-    //     return response.json();
-    // })
-    // .then((response) => {
-    //     console.debug(response);
-    //     // …
-    // })
-    // .catch((error) => {
-    //     console.error(error);
-    // });      throw new Error(`HTTP error! status: ${response.status}`);
+      userAgentMetadata: {
+        brands: [
+          { brand: "Chromium", version: "120" },
+          { brand: "Google Chrome", version: "120" },
+          { brand: "Not:A-Brand", version: "99" },
+        ],
+        fullVersion: "120.0.0.0",
+        platform: "Windows",
+        platformVersion: "10.0.0",
+        architecture: "x86",
+        model: "",
+        mobile: false,
+      },
+
+      platform: "Win32",
+    });
+
+    const url =
+      "https://www.mediaexpert.pl/komputery-i-tablety/podzespoly-komputerowe/pamieci-ram/pamiec-ram-patriot-viper-venom-32gb-2x16gb-6000mhz-1";
+
+    await page.goto(url, { waitUntil: "networkidle2" });
+
+    await page.waitForSelector("h1.name.is-title");
+    await page.waitForSelector(".main-price");
+
+    const product = await page.evaluate(() => {
+      const title = document
+        .querySelector("h1.name.is-title")
+        ?.textContent.trim();
+
+      const whole = document.querySelector(".main-price .whole")?.textContent;
+      const cents = document.querySelector(".main-price .cents")?.textContent;
+      const currency = document.querySelector(
+        ".main-price .currency",
+      )?.textContent;
+
+      if (title == null || whole == null || cents == null || currency == null) {
+        return null;
+      }
+
+      const price = `${whole.replaceAll(/\s/g, "")}.${cents} ${currency}`;
+
+      return { title, price };
+    });
+
+    await browser.close();
+    return product;
   }
 }
