@@ -8,5 +8,6 @@ import { OfferService } from "./offer.service";
   controllers: [OfferController],
   providers: [OfferService],
   imports: [PrismaModule],
+  exports: [OfferService],
 })
 export class OfferModule {}

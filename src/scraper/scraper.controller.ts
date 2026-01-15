@@ -6,8 +6,8 @@ import { ScraperService } from "./scraper.service";
 export class ScraperController {
   constructor(private readonly scraperService: ScraperService) {}
 
-  @Get("search")
-  async search() {
-    return this.scraperService.searchProducts();
+  @Get("scrape")
+  async scrapeOffers() {
+    return this.scraperService.scrapeAllOffers();
   }
 }
