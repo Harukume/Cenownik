@@ -1,6 +1,6 @@
-import { CreateOfferDto } from "src/offer/dto/create-offer.dto";
-
 import { ApiProperty } from "@nestjs/swagger";
+
+import { CreateOfferDto } from "../../offer/dto/create-offer.dto";
 
 export class CreateUserDto {
   @ApiProperty({
