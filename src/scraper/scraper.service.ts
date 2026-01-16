@@ -1,7 +1,9 @@
 import puppeteer, { Browser } from "puppeteer";
-import { OfferService } from "src/offer/offer.service";
 
 import { Injectable, Logger } from "@nestjs/common";
+import { Cron, CronExpression } from "@nestjs/schedule";
+
+import { OfferService } from "../offer/offer.service";
 
 export interface ScrapedProduct {
   id: number;
@@ -14,6 +16,29 @@ export class ScraperService {
   private readonly logger = new Logger(ScraperService.name);
 
   constructor(private readonly offerService: OfferService) {}
+
+  private isScraping = false;
+
+  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+  async handleCron() {
+    if (this.isScraping) {
+      this.logger.warn("Scraping is already in progress. Skipping this cycle.");
+      return;
+    }
+
+    this.isScraping = true;
+    this.logger.log("Starting scheduled cron scanning...");
+
+    try {
+      await this.scrapeAllOffers();
+    } catch (error) {
+      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions, @typescript-eslint/no-unsafe-member-access
+      this.logger.error(`Error during scanning: ${error.message}`);
+    } finally {
+      this.isScraping = false;
+      this.logger.log("Cron scanning finished.");
+    }
+  }
 
   async scrapeAllOffers() {
     const offers = await this.offerService.findAll();
@@ -33,6 +58,9 @@ export class ScraperService {
 
         if (data != null) {
           // changing value of price in db
+          if (Number(data.price) <= offer.priceThreshold) {
+            this.logger.log("Attention! The price reached threshold");
+          }
           results.push({ id: offer.id, ...data });
         }
       }

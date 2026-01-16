@@ -1,7 +1,6 @@
-import { OfferModule } from "src/offer/offer.module";
-
 import { Module } from "@nestjs/common";
 
+import { OfferModule } from "../offer/offer.module";
 import { ScraperController } from "./scraper.controller";
 import { ScraperService } from "./scraper.service";
 
