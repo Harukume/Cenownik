@@ -36,7 +36,6 @@ describe("Scraper & Offers (e2e)", () => {
 
   describe("ScraperModule", () => {
     it("/scraper/scrape (GET) - should trigger scraping and return results", async () => {
-      // Zwiększamy timeout, bo Puppeteer potrzebuje czasu
       jest.setTimeout(30_000);
 
       // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
