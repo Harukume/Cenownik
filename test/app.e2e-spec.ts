@@ -1,5 +1,4 @@
 import request from "supertest";
-import type { App } from "supertest/types";
 
 import type { INestApplication } from "@nestjs/common";
 import type { TestingModule } from "@nestjs/testing";
@@ -7,10 +6,10 @@ import { Test } from "@nestjs/testing";
 
 import { AppModule } from "./../src/app.module";
 
-describe.skip("AppController (e2e)", () => {
-  let app: INestApplication<App>;
+describe("Scraper & Offers (e2e)", () => {
+  let app: INestApplication;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -19,10 +18,33 @@ describe.skip("AppController (e2e)", () => {
     await app.init();
   });
 
-  it.skip("/ (GET)", () => {
-    return request(app.getHttpServer())
-      .get("/")
-      .expect(200)
-      .expect("Hello World!");
+  afterAll(async () => {
+    await app.close();
+  });
+
+  describe("OffersModule", () => {
+    it("/offers (GET) - should return an array of offers", () => {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+      return request(app.getHttpServer())
+        .get("/offer")
+        .expect(200)
+        .expect((resource) => {
+          expect(Array.isArray(resource.body)).toBe(true);
+        });
+    });
+  });
+
+  describe("ScraperModule", () => {
+    it("/scraper/scrape (GET) - should trigger scraping and return results", async () => {
+      // Zwiększamy timeout, bo Puppeteer potrzebuje czasu
+      jest.setTimeout(30_000);
+
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+      const response = await request(app.getHttpServer())
+        .get("/scraper/scrape")
+        .expect(200);
+
+      expect(Array.isArray(response.body)).toBe(true);
+    }, 30_000);
   });
 });

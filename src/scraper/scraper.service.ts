@@ -123,7 +123,10 @@ export class ScraperService {
       // const url =
       //   "https://www.mediaexpert.pl/komputery-i-tablety/podzespoly-komputerowe/pamieci-ram/pamiec-ram-patriot-viper-venom-32gb-2x16gb-6000mhz-1";
 
-      await page.goto(url, { waitUntil: "networkidle2" });
+      await page.goto(url, {
+        waitUntil: "networkidle2",
+        timeout: 60_000,
+      });
 
       await page.waitForSelector("h1.name.is-title");
       await page.waitForSelector(".main-price");
