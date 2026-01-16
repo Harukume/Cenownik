@@ -1,8 +1,10 @@
 import puppeteer, { Browser } from "puppeteer";
 
 import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 
+import { EmailService } from "../email/email.service";
 import { OfferService } from "../offer/offer.service";
 
 export interface ScrapedProduct {
@@ -15,8 +17,11 @@ export interface ScrapedProduct {
 export class ScraperService {
   private readonly logger = new Logger(ScraperService.name);
 
-  constructor(private readonly offerService: OfferService) {}
-
+  constructor(
+    private readonly offerService: OfferService,
+    private readonly emailService: EmailService,
+    private readonly configService: ConfigService,
+  ) {}
   private isScraping = false;
 
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
@@ -56,13 +61,23 @@ export class ScraperService {
 
         const data = await this.scrapePage(browser, url);
 
-        if (data != null) {
-          // changing value of price in db
-          if (Number(data.price) <= offer.priceThreshold) {
-            this.logger.log("Attention! The price reached threshold");
-          }
-          results.push({ id: offer.id, ...data });
+        if (data == null) {
+          continue;
         }
+        const numericPrice = Number.parseFloat(data.price);
+        this.logger.log(`Numeric Price: ${String(numericPrice)}`);
+        this.logger.log(`Threshold: ${String(offer.priceThreshold)}`);
+
+        if (numericPrice <= offer.priceThreshold) {
+          this.logger.log("Attention! The price reached threshold");
+          const targetEmail = offer.users.email;
+          await this.emailService.sendPriceAlert(
+            targetEmail,
+            data.title,
+            data.price,
+          );
+        }
+        results.push({ id: offer.id, ...data });
       }
     } catch {
       this.logger.error(`Error`);
